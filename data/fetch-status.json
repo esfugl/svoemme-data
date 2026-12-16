@@ -1,45 +1,45 @@
 {
-  "run_at": "2026-12-16T15:48:29Z",
+  "run_at": "2026-12-16T17:16:21Z",
   "points": {
     "amager": {
       "label": "Amager Strand (DMI strøm/vandstand)",
       "status": "ok",
-      "run_at": "2026-12-16T15:48:29Z"
+      "run_at": "2026-12-16T17:16:21Z"
     },
     "nordhavn": {
       "label": "Nordhavn/Sandkaj Badezone (DMI strøm/vandstand)",
       "status": "ok",
-      "run_at": "2026-12-16T03:47:59Z"
+      "run_at": "2026-12-16T17:16:21Z"
     },
     "kattegatvej": {
       "label": "Nordhavn Havsvømmebane/Kattegatvej (DMI strøm/vandstand)",
       "status": "ok",
-      "run_at": "2026-12-16T03:47:59Z"
+      "run_at": "2026-12-16T17:16:21Z"
     },
     "valkyrien": {
       "label": "Valkyrien/Køge (DMI strøm/vandstand)",
       "status": "ok",
-      "run_at": "2026-12-16T03:47:59Z"
+      "run_at": "2026-12-16T17:16:21Z"
     },
     "amager_watertemp": {
       "label": "Amager Strand (live vandtemp, Kastrup Havn II)",
       "status": "ok",
-      "run_at": "2026-12-16T15:48:29Z"
+      "run_at": "2026-12-16T17:16:21Z"
     },
     "nordhavn_watertemp": {
       "label": "Nordhavn/Sandkaj/Kattegatvej/Svaneknoppen (live vandtemp, Københavns Havn II)",
       "status": "ok",
-      "run_at": "2026-12-16T03:47:59Z"
+      "run_at": "2026-12-16T17:16:21Z"
     },
     "valkyrien_watertemp": {
       "label": "Valkyrien/Køge (live vandtemp, Køge Havn II)",
       "status": "ok",
-      "run_at": "2026-12-16T03:47:59Z"
+      "run_at": "2026-12-16T17:16:21Z"
     },
     "svaneknoppen": {
       "label": "Svaneknoppen/Svanemøllen (DMI strøm/vandstand)",
       "status": "ok",
-      "run_at": "2026-12-16T03:47:59Z"
+      "run_at": "2026-12-16T17:16:21Z"
     }
   }
 }
