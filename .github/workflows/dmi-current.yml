@@ -4,16 +4,16 @@ name: Fetch DMI current & water level
 # Historik (kort - den fulde baggrund står i dmi-pi-automation-hukommelsen
 # og i commit-historikken):
 # - 16-19/9-2026: tidspunkt flyttet, to daglige kørsler, 6 forsøg med
-#   tilfældig pause mellem forsøg (jitter), live vandtemp fra DMI's
-#   oceanObs (stationerne 30333 Kastrup Havn II, 30334 Københavns Havn II,
-#   30479 Køge Havn II - 30478 er død), Valkyrien tilføjet (badebroens
-#   koordinat), Kattegatvej-punktet flyttet ca. 350-400 m ud i havnemundingen
-#   (adressens eget punkt giver null i DMI's havmodel).
+# tilfældig pause mellem forsøg (jitter), live vandtemp fra DMI's
+# oceanObs (stationerne 30333 Kastrup Havn II, 30334 Københavns Havn II,
+# 30479 Køge Havn II - 30478 er død), Valkyrien tilføjet (badebroens
+# koordinat), Kattegatvej-punktet flyttet ca. 350-400 m ud i havnemundingen
+# (adressens eget punkt giver null i DMI's havmodel).
 # - 23/9-2026: prognosevindue 72 -> 36 timer (halv svarstørrelse, samme
-#   antal kald). Gælder kun denne pipelines cache (data/*-current.json).
+# antal kald). Gælder kun denne pipelines cache (data/*-current.json).
 # - 27/9-2026: cron-job.org starter kørslerne via workflow_dispatch (GitHub's
-#   egen tidsplan er blevet upålidelig); run-name viser startkilden;
-#   concurrency-gruppe og push-retry (kørsel #68/#69 kolliderede).
+# egen tidsplan er blevet upålidelig); run-name viser startkilden;
+# concurrency-gruppe og push-retry (kørsel #68/#69 kolliderede).
 #
 # 4/10-2026: GitHub-tidsplanen (schedule) fjernet, se under "on:".
 #
@@ -25,6 +25,18 @@ name: Fetch DMI current & water level
 # hentes kun én gang pr. kørsel. data/fetch-status.json bliver nu FLETTET
 # pr. punkt (hvert punkt har sit eget run_at), så en kørsel med kun
 # "amager" ikke sletter status for de øvrige punkter.
+#
+# NYT 28/12-2026: saltholdighed (DMI's havmodel dkss_idw, modelværdi - ikke
+# måling). De fire København-punkter henter salinity (overflade) og
+# salinity-3m i SAMME kald som strøm/vandstand (intet ekstra DMI-kald;
+# punkterne er kun ca. 3-5 m dybe). Nyt dybt referencepunkt "oresund_nord"
+# (55.80N 12.70E, nordlige Øresund, ca. 16 m) med salinity i 0/5/8/10/15 m
+# viser springlaget og det salte Kattegat-bundvand - hentes kun i kørsler
+# med "alle" (eller locations=oresund_nord), dvs. ét ekstra kald 2 gange i
+# døgnet. Hver kørsel tilføjer den aktuelle times værdier for de punkter,
+# der lykkedes, til data/salinity/log.csv (lang form: run_utc, point,
+# step_utc, param, value), så der opbygges en tidsserie. Formål:
+# brandmænd-modellen (sæsonstart 2027).
 run-name: "${{ format('DMI - {0}', inputs.source || 'manuel') }}"
 
 on:
@@ -41,7 +53,7 @@ on:
         default: 'manuel'
         type: string
       locations:
-        description: 'Lokationer: alle, eller kommasepareret liste (amager,nordhavn,kattegatvej,valkyrien,svaneknoppen)'
+        description: 'Lokationer: alle, eller kommasepareret liste (amager,nordhavn,kattegatvej,valkyrien,svaneknoppen,oresund_nord)'
         required: false
         default: 'alle'
         type: string
@@ -73,6 +85,11 @@ jobs:
           LOC=",$(echo "$LOCATIONS" | tr 'A-Z' 'a-z' | tr -d ' '),"
           echo "Lokationer i denne kørsel: $LOCATIONS"
           want() { [[ "$LOC" == *",alle,"* || "$LOC" == *",$1,"* ]]; }
+
+          # Parametre til strøm/vandstand-kaldene. Saltholdighed (overflade og
+          # 3 m) er lagt ind i samme kald for de fire København-punkter.
+          CUR_PARAMS="current-1m-u,current-1m-v,sea-mean-deviation"
+          KBH_PARAMS="${CUR_PARAMS},salinity,salinity-3m"
 
           # -f: en HTTP-fejl (fx 429) tæller som fejl i sig selv.
           # -A: browser-lignende User-Agent. Loft på 10 s for forbindelsen og
@@ -126,21 +143,21 @@ jobs:
             STATUS+=("{\"key\":\"$key\",\"label\":$(jq -Rn --arg l "$label" '$l'),\"status\":\"failed\"}")
           }
 
-          # --- Strøm og vandstand (DMI forecastedr / dkss_idw) ---
+          # --- Strøm, vandstand og saltholdighed (DMI forecastedr / dkss_idw) ---
 
           if want amager; then
             gap 20 40
             # Amager Strand (svømmerutens midtpunkt)
-            fetch_one "amager" "Amager Strand (DMI strøm/vandstand)" \
-              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.6428%2055.6610)&crs=crs84&parameter-name=current-1m-u,current-1m-v,sea-mean-deviation&datetime=${START}/${END}&f=GeoJSON" \
+            fetch_one "amager" "Amager Strand (DMI strøm/vandstand/salt)" \
+              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.6428%2055.6610)&crs=crs84&parameter-name=${KBH_PARAMS}&datetime=${START}/${END}&f=GeoJSON" \
               data/amager-current.json
           fi
 
           if want nordhavn; then
             gap 20 40
             # Nordhavn / Sandkaj Badezone
-            fetch_one "nordhavn" "Nordhavn/Sandkaj Badezone (DMI strøm/vandstand)" \
-              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.5973%2055.7065)&crs=crs84&parameter-name=current-1m-u,current-1m-v,sea-mean-deviation&datetime=${START}/${END}&f=GeoJSON" \
+            fetch_one "nordhavn" "Nordhavn/Sandkaj Badezone (DMI strøm/vandstand/salt)" \
+              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.5973%2055.7065)&crs=crs84&parameter-name=${KBH_PARAMS}&datetime=${START}/${END}&f=GeoJSON" \
               data/nordhavn-current.json
           fi
 
@@ -149,8 +166,8 @@ jobs:
             # Nordhavn Havsvømmebane (Kattegatvej 59) - punktet er flyttet ca.
             # 350-400 m ud i havnemundingen, fordi adressens eget punkt giver
             # null i DMI's havmodel.
-            fetch_one "kattegatvej" "Nordhavn Havsvømmebane/Kattegatvej (DMI strøm/vandstand)" \
-              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.6150%2055.7200)&crs=crs84&parameter-name=current-1m-u,current-1m-v,sea-mean-deviation&datetime=${START}/${END}&f=GeoJSON" \
+            fetch_one "kattegatvej" "Nordhavn Havsvømmebane/Kattegatvej (DMI strøm/vandstand/salt)" \
+              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.6150%2055.7200)&crs=crs84&parameter-name=${KBH_PARAMS}&datetime=${START}/${END}&f=GeoJSON" \
               data/kattegatvej-current.json
           fi
 
@@ -158,8 +175,8 @@ jobs:
             gap 20 40
             # Svaneknoppen 7, København Ø - Svanemøllebugtens Vinterbadelaugs
             # badebro (55.7185075N 12.5889338E, oplyst af Esben 4/10-2026).
-            fetch_one "svaneknoppen" "Svaneknoppen/Svanemøllen (DMI strøm/vandstand)" \
-              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.5889338%2055.7185075)&crs=crs84&parameter-name=current-1m-u,current-1m-v,sea-mean-deviation&datetime=${START}/${END}&f=GeoJSON" \
+            fetch_one "svaneknoppen" "Svaneknoppen/Svanemøllen (DMI strøm/vandstand/salt)" \
+              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.5889338%2055.7185075)&crs=crs84&parameter-name=${KBH_PARAMS}&datetime=${START}/${END}&f=GeoJSON" \
               data/svaneknoppen-current.json
           fi
 
@@ -167,8 +184,18 @@ jobs:
             gap 20 40
             # Valkyrien (Køge) - koordinatet er badebroen, ikke klubhuset.
             fetch_one "valkyrien" "Valkyrien/Køge (DMI strøm/vandstand)" \
-              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.1992778%2055.4493889)&crs=crs84&parameter-name=current-1m-u,current-1m-v,sea-mean-deviation&datetime=${START}/${END}&f=GeoJSON" \
+              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.1992778%2055.4493889)&crs=crs84&parameter-name=${CUR_PARAMS}&datetime=${START}/${END}&f=GeoJSON" \
               data/valkyrien-current.json
+          fi
+
+          if want oresund_nord; then
+            gap 20 40
+            # Dybt referencepunkt i den nordlige Øresund (ca. 16 m): saltholdighed
+            # fra overfladen ned til 15 m - viser springlaget og det salte
+            # Kattegat-bundvand. Kun i kørsler med "alle" (2 gange i døgnet).
+            fetch_one "oresund_nord" "Nordlige Øresund, dybt referencepunkt (DMI saltholdighed)" \
+              "https://opendataapi.dmi.dk/v1/forecastedr/collections/dkss_idw/position?coords=POINT(12.70%2055.80)&crs=crs84&parameter-name=salinity,salinity-5m,salinity-8m,salinity-10m,salinity-15m&datetime=${START}/${END}&f=GeoJSON" \
+              data/oresund_nord-current.json
           fi
 
           # --- Live vandtemperatur (DMI oceanObs, målestationer, ingen nøgle) ---
@@ -205,10 +232,32 @@ jobs:
             exit 1
           fi
 
+          # --- Saltholdighed: log den aktuelle time for hvert punkt, der
+          # lykkedes i DENNE kørsel (første tidstrin i filen = START). Fejl her
+          # må aldrig stoppe kørslen, derfor "|| true".
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          mkdir -p data/salinity
+          SALT_LOG=data/salinity/log.csv
+          [ -s "$SALT_LOG" ] || echo "run_utc,point,step_utc,param,value" > "$SALT_LOG"
+          for s in "${STATUS[@]}"; do
+            key=$(jq -r '.key' <<<"$s")
+            st=$(jq -r '.status' <<<"$s")
+            [ "$st" = "ok" ] || continue
+            case "$key" in
+              amager|nordhavn|kattegatvej|svaneknoppen|oresund_nord) ;;
+              *) continue ;;
+            esac
+            jq -r --arg run "$NOW" --arg pt "$key" \
+              '.features[0].properties as $p
+               | $p | to_entries[]
+               | select((.key | startswith("salinity")) and (.value != null))
+               | [$run, $pt, $p.step, .key, (.value | tostring)] | join(",")' \
+              "data/${key}-current.json" >> "$SALT_LOG" || true
+          done
+
           # Flet status ind i data/fetch-status.json: punkter fra DENNE kørsel
           # overskrives (med eget run_at), øvrige punkter bevares uændret.
           # run_at øverst = tidspunktet for den seneste kørsel.
-          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           OLD='{}'
           if [ -s data/fetch-status.json ]; then
             OLD=$(jq -c '.points // {}' data/fetch-status.json 2>/dev/null || echo '{}')
