@@ -1,45 +1,50 @@
 {
-  "run_at": "2026-12-29T01:45:44Z",
+  "run_at": "2026-12-29T03:50:30Z",
   "points": {
     "amager": {
       "label": "Amager Strand (DMI strøm/vandstand/salt)",
       "status": "ok",
-      "run_at": "2026-12-29T01:45:44Z"
+      "run_at": "2026-12-29T03:50:30Z"
     },
     "nordhavn": {
-      "label": "Nordhavn/Sandkaj Badezone (DMI strøm/vandstand)",
+      "label": "Nordhavn/Sandkaj Badezone (DMI strøm/vandstand/salt)",
       "status": "ok",
-      "run_at": "2026-12-28T17:16:34Z"
+      "run_at": "2026-12-29T03:50:30Z"
     },
     "kattegatvej": {
-      "label": "Nordhavn Havsvømmebane/Kattegatvej (DMI strøm/vandstand)",
+      "label": "Nordhavn Havsvømmebane/Kattegatvej (DMI strøm/vandstand/salt)",
       "status": "ok",
-      "run_at": "2026-12-28T17:16:34Z"
+      "run_at": "2026-12-29T03:50:30Z"
     },
     "valkyrien": {
       "label": "Valkyrien/Køge (DMI strøm/vandstand)",
       "status": "ok",
-      "run_at": "2026-12-28T17:16:34Z"
+      "run_at": "2026-12-29T03:50:30Z"
     },
     "amager_watertemp": {
       "label": "Amager Strand (live vandtemp, Kastrup Havn II)",
       "status": "ok",
-      "run_at": "2026-12-29T01:45:44Z"
+      "run_at": "2026-12-29T03:50:30Z"
     },
     "nordhavn_watertemp": {
       "label": "Nordhavn/Sandkaj/Kattegatvej/Svaneknoppen (live vandtemp, Københavns Havn II)",
       "status": "ok",
-      "run_at": "2026-12-28T17:16:34Z"
+      "run_at": "2026-12-29T03:50:30Z"
     },
     "valkyrien_watertemp": {
       "label": "Valkyrien/Køge (live vandtemp, Køge Havn II)",
       "status": "ok",
-      "run_at": "2026-12-28T17:16:34Z"
+      "run_at": "2026-12-29T03:50:30Z"
     },
     "svaneknoppen": {
-      "label": "Svaneknoppen/Svanemøllen (DMI strøm/vandstand)",
+      "label": "Svaneknoppen/Svanemøllen (DMI strøm/vandstand/salt)",
       "status": "ok",
-      "run_at": "2026-12-28T17:16:34Z"
+      "run_at": "2026-12-29T03:50:30Z"
+    },
+    "oresund_nord": {
+      "label": "Nordlige Øresund, dybt referencepunkt (DMI saltholdighed)",
+      "status": "ok",
+      "run_at": "2026-12-29T03:50:30Z"
     }
   }
 }
